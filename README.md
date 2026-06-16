@@ -1,7 +1,8 @@
 <div align="center">
 
-# 动漫桌面时钟 · Anime Desktop Clock
+# Anime Desktop Clock · 动漫桌面时钟
 
+A networked picture clock for the Seeed Wio Terminal: full-screen wallpaper with a light‑gray, pencil‑style time (hour / minute) in the top‑right corner, auto‑synced via NTP.<br/>
 Wio Terminal 上的**联网图片时钟**：全屏壁纸 + 右上角浅灰素描风格时间（小时 / 分钟两行），通过 NTP 自动校时。
 
 ![Platform](https://img.shields.io/badge/platform-Arduino-00979D?logo=arduino&logoColor=white)
@@ -9,11 +10,242 @@ Wio Terminal 上的**联网图片时钟**：全屏壁纸 + 右上角浅灰素描
 ![Language](https://img.shields.io/badge/language-C%2B%2B%20%7C%20Python-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+**[English](#english) · [中文](#中文)**
+
 </div>
 
 ---
 
-## 功能概览
+## English
+
+### Features
+
+| Feature | Description |
+|---------|-------------|
+| Full-screen wallpaper | 320×240 image compiled into firmware Flash |
+| Clock display | Two rows in the top-right: `HH` / `MM`, light-gray pencil style |
+| NTP sync | Fetches Beijing time from an NTP server after Wi-Fi connects |
+| Manual sync | Press the Wio Terminal **center button** to resync instantly |
+| Auto sync | Automatically resyncs every 6 hours |
+
+### Requirements
+
+**Hardware**
+
+- [Seeed Wio Terminal](https://wiki.seeedstudio.com/Wio-Terminal-Getting-Started/) (320×240 screen)
+
+**Software (pick one to compile)**
+
+- [Arduino IDE](https://www.arduino.cc/en/software) + Wio Terminal board support, or
+- [arduino-cli](https://arduino.github.io/arduino-cli/) (command line)
+
+**Python wallpaper script**
+
+- Python 3.8+
+- Pillow: `pip install pillow`
+
+**Arduino libraries (auto-installed by the IDE)**
+
+- `Seeed_GFX` (TFT display)
+- `rpcWiFi` (Wio Terminal networking)
+
+### Project structure
+
+```
+AnimeDesktopClock/
+├── AnimeDesktopClock.ino      # Main sketch (clock + Wi-Fi + display)
+├── convert_clock_bg.py    # Wallpaper converter (image → clock_bg.h)
+├── clock_bg.h             # Generated RGB565 background data (do not edit)
+├── clock_bg_preview.png   # Converted preview image (320×240)
+├── wallpapers/            # Source wallpapers (png / jpg / bmp …)
+├── build/                 # Build output (contains the .bin firmware)
+├── test_net_photo_clock.py
+├── verify_digit_alignment.py
+└── README.md              # This document
+```
+
+### Quick start
+
+#### 1. Configure Wi-Fi
+
+Open `AnimeDesktopClock.ino` and edit lines 16–17:
+
+```cpp
+const char* WIFI_SSID = "Your WiFi Name";
+const char* WIFI_PASS = "Your WiFi Password";
+```
+
+Time zone defaults to UTC+8 (`TZ_OFFSET = 8L * 3600L`); the NTP server defaults to `ntp.aliyun.com`.
+
+#### 2. Prepare a background image
+
+Drop an image into the `wallpapers/` folder.
+
+- Recommended resolution: **at least 320×240** (larger is sharper)
+- Supported formats: png, jpg, bmp, gif, webp, etc.
+
+#### 3. Generate background data
+
+Run inside the `AnimeDesktopClock` directory:
+
+```powershell
+cd AnimeDesktopClock
+py convert_clock_bg.py
+```
+
+The script generates `clock_bg.h` and `clock_bg_preview.png`. Check the preview before compiling.
+
+**Image selection rules**
+
+1. If `wallpapers/default.png` exists → use it
+2. Otherwise → use the **most recently modified** image in `wallpapers/`
+
+**Pick a specific image**
+
+```powershell
+py convert_clock_bg.py wmremove-transformed.png
+py convert_clock_bg.py wallpapers\art.png
+```
+
+**Fit modes**
+
+| Mode | Command | Effect |
+|------|---------|--------|
+| `cover` (default) | `py convert_clock_bg.py` | Fills the screen, crops overflow, no borders |
+| `contain` | `py convert_clock_bg.py img.png --fit contain` | Shows the whole image with padding |
+| Custom padding color | `py convert_clock_bg.py img.png --fit contain --bg 250,250,248` | Fill color (R,G,B) for `contain` |
+
+#### 4. Compile and flash
+
+**Option A — Arduino IDE**
+
+1. Open `AnimeDesktopClock.ino`
+2. Board: **Seeed Wio Terminal**
+3. Click **Upload**
+
+**Option B — arduino-cli**
+
+```powershell
+arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal `
+  --build-path "AnimeDesktopClock\build" `
+  "AnimeDesktopClock"
+```
+
+After a successful build, the firmware is at:
+
+```
+AnimeDesktopClock\build\AnimeDesktopClock.ino.bin
+```
+
+**Option C — online simulator (no hardware)**
+
+1. Open the [Wio Terminal simulator](https://wio.seeed.cc/)
+2. Upload `build\AnimeDesktopClock.ino.bin`
+3. View the full-screen background + clock
+
+### Changing the wallpaper
+
+Every wallpaper change requires **convert + reflash** (the image is compiled into Flash and cannot be swapped on-device).
+
+```powershell
+# 1. Put the new image into wallpapers/
+# 2. Convert
+py convert_clock_bg.py your_image.png
+
+# 3. Check the preview
+#    Open clock_bg_preview.png to confirm
+
+# 4. Recompile and flash (IDE upload or arduino-cli)
+```
+
+### Device usage
+
+| Action | Behavior |
+|--------|----------|
+| Power on | Shows compile time first, then switches to NTP time once online |
+| Center button (short press) | Immediately resyncs NTP and refreshes the display |
+| Refresh | Redraws once per minute |
+| No Wi-Fi | Keeps running on the compile-time local clock (lower accuracy) |
+
+**Clock layout**
+
+- Position: top-right corner
+- Top row: hour (e.g. `15`)
+- Bottom row: minute (e.g. `23`)
+- Color: light-gray pencil style (`#D6D8D2` main + soft shadow)
+
+### Customization
+
+Editable constants in `AnimeDesktopClock.ino`:
+
+| Constant | Default | Purpose |
+|----------|---------|---------|
+| `TIME_CENTER_X` | 276 | Horizontal center of the clock group |
+| `TIME_GROUP_CENTER_Y` | 64 | Vertical center of the clock group |
+| `TIME_ROW_GAP` | 52 | Gap between hour and minute rows |
+| `TIME_FONT` | 6 | Font index (6 = FreeSansBold 48px) |
+| `C_PENCIL` / `C_SOFT` | light gray | Main / shadow color |
+| `TZ_OFFSET` | 28800 (UTC+8) | Time-zone offset (seconds) |
+| `NTP_SERVER` | ntp.aliyun.com | NTP server |
+| `RESYNC_MS` | 6 hours | Auto resync interval |
+
+Recompile and flash after editing.
+
+### Local verification
+
+Run the Python test (wallpaper conversion, code structure, digit alignment):
+
+```powershell
+cd AnimeDesktopClock
+py test_net_photo_clock.py
+```
+
+`OK` means it passed.
+
+### FAQ
+
+<details>
+<summary>Build error: <code>clock_bg.h: No such file or directory</code></summary>
+
+Run the converter first: `py convert_clock_bg.py`
+</details>
+
+<details>
+<summary>Image looks green / purple on the device</summary>
+
+The code sets `tft.setSwapBytes(true)` to fix PC-generated RGB565 byte order. If it still looks off, make sure `clock_bg.h` was produced by `convert_clock_bg.py` and not edited by hand.
+</details>
+
+<details>
+<summary>Nothing changes after swapping the wallpaper</summary>
+
+The background is compiled into firmware. Replacing files in `wallpapers/` is not enough — you must run `py convert_clock_bg.py` and then recompile and flash.
+</details>
+
+<details>
+<summary>arduino-cli fails because the path contains non-ASCII characters</summary>
+
+Compile via an ASCII path, or open `AnimeDesktopClock.ino` directly in the Arduino IDE.
+</details>
+
+### Technical notes
+
+- **Background storage**: RGB565 array in Flash (`PROGMEM`), ~550 KB
+- **Firmware size**: ~250 KB (~49% of Flash)
+- **Display library**: Seeed_GFX / TFT_eSPI
+- **Time source**: NTP → local epoch ticking; full-screen redraw on minute change
+
+### Links
+
+- [CodeCraft — Hardware AI Coding Assistant](https://codecraft.seeed.cc/)
+- [Wio Terminal getting started](https://wiki.seeedstudio.com/Wio-Terminal-Getting-Started/)
+- [Wio Terminal online simulator](https://wio.seeed.cc/)
+
+---
+
+## 中文
+
+### 功能概览
 
 | 功能 | 说明 |
 |------|------|
@@ -23,38 +255,32 @@ Wio Terminal 上的**联网图片时钟**：全屏壁纸 + 右上角浅灰素描
 | 手动校时 | 按下 Wio Terminal **中间按钮**立即重新同步 |
 | 自动校时 | 每 6 小时自动重新同步一次 |
 
----
+### 环境要求
 
-## 环境要求
-
-### 硬件
+**硬件**
 
 - [Seeed Wio Terminal](https://wiki.seeedstudio.com/Wio-Terminal-Getting-Started/)（320×240 屏幕）
 
-### 软件
+**软件（编译二选一）**
 
-**Arduino 编译（二选一）：**
+- [Arduino IDE](https://www.arduino.cc/en/software) + Wio Terminal 板卡支持，或
+- [arduino-cli](https://arduino.github.io/arduino-cli/)（命令行编译）
 
-- [Arduino IDE](https://www.arduino.cc/en/software) + Wio Terminal 板卡支持
-- 或 [arduino-cli](https://arduino.github.io/arduino-cli/)（命令行编译）
-
-**Python 换壁纸脚本：**
+**Python 换壁纸脚本**
 
 - Python 3.8+
 - Pillow：`pip install pillow`
 
-**Arduino 依赖库（IDE 会自动安装）：**
+**Arduino 依赖库（IDE 会自动安装）**
 
 - `Seeed_GFX`（TFT 显示）
 - `rpcWiFi`（Wio Terminal 联网）
 
----
-
-## 工程结构
+### 工程结构
 
 ```
-动漫桌面时钟/
-├── 动漫桌面时钟.ino      # 主程序（时钟 + 联网 + 显示）
+AnimeDesktopClock/
+├── AnimeDesktopClock.ino      # 主程序（时钟 + 联网 + 显示）
 ├── convert_clock_bg.py    # 壁纸转换脚本（图片 → clock_bg.h）
 ├── clock_bg.h             # 自动生成的 RGB565 背景数据（勿手改）
 ├── clock_bg_preview.png   # 转换后的预览图（320×240）
@@ -65,13 +291,11 @@ Wio Terminal 上的**联网图片时钟**：全屏壁纸 + 右上角浅灰素描
 └── README.md              # 本文档
 ```
 
----
+### 快速开始
 
-## 快速开始
+#### 1. 配置 Wi-Fi
 
-### 1. 配置 Wi-Fi
-
-打开 `动漫桌面时钟.ino`，修改第 16–17 行：
+打开 `AnimeDesktopClock.ino`，修改第 16–17 行：
 
 ```cpp
 const char* WIFI_SSID = "你的WiFi名称";
@@ -80,19 +304,19 @@ const char* WIFI_PASS = "你的WiFi密码";
 
 时区默认东八区（`TZ_OFFSET = 8L * 3600L`），NTP 服务器默认 `ntp.aliyun.com`。
 
-### 2. 准备背景图
+#### 2. 准备背景图
 
 把图片放进 `wallpapers/` 文件夹。
 
 - 推荐分辨率：**至少 320×240**，越大越清晰
 - 支持格式：png、jpg、bmp、gif、webp 等
 
-### 3. 生成背景数据
+#### 3. 生成背景数据
 
-在 `动漫桌面时钟` 目录下执行：
+在 `AnimeDesktopClock` 目录下执行：
 
 ```powershell
-cd d:\Python工程\端午应用\动漫桌面时钟
+cd AnimeDesktopClock
 py convert_clock_bg.py
 ```
 
@@ -107,7 +331,7 @@ py convert_clock_bg.py
 
 ```powershell
 py convert_clock_bg.py wmremove-transformed.png
-py convert_clock_bg.py wallpapers\古风.png
+py convert_clock_bg.py wallpapers\art.png
 ```
 
 **适配模式：**
@@ -118,11 +342,11 @@ py convert_clock_bg.py wallpapers\古风.png
 | `contain` | `py convert_clock_bg.py 图片.png --fit contain` | 整图显示，四周留白 |
 | 自定义留白颜色 | `py convert_clock_bg.py 图片.png --fit contain --bg 250,250,248` | contain 模式下的填充色（R,G,B） |
 
-### 4. 编译并烧录
+#### 4. 编译并烧录
 
 **方式 A：Arduino IDE**
 
-1. 打开 `动漫桌面时钟.ino`
+1. 打开 `AnimeDesktopClock.ino`
 2. 板卡选择：**Seeed Wio Terminal**
 3. 点击「上传」
 
@@ -130,25 +354,23 @@ py convert_clock_bg.py wallpapers\古风.png
 
 ```powershell
 arduino-cli compile --fqbn Seeeduino:samd:seeed_wio_terminal `
-  --build-path "d:\Python工程\端午应用\动漫桌面时钟\build" `
-  "d:\Python工程\端午应用\动漫桌面时钟"
+  --build-path "AnimeDesktopClock\build" `
+  "AnimeDesktopClock"
 ```
 
 编译成功后，固件位于：
 
 ```
-动漫桌面时钟\build\动漫桌面时钟.ino.bin
+AnimeDesktopClock\build\AnimeDesktopClock.ino.bin
 ```
 
 **方式 C：在线模拟器（无需硬件）**
 
 1. 打开 [Wio Terminal 模拟器](https://wio.seeed.cc/)
-2. 上传 `build\动漫桌面时钟.ino.bin`
+2. 上传 `build\AnimeDesktopClock.ino.bin`
 3. 查看全屏背景 + 时钟效果
 
----
-
-## 换壁纸完整流程
+### 换壁纸完整流程
 
 每次更换背景图都需要 **转换 + 重新烧录**（图片编译进 Flash，无法在设备上直接换图）。
 
@@ -163,9 +385,7 @@ py convert_clock_bg.py 你的图片.png
 # 4. 重新编译烧录（IDE 上传 或 arduino-cli）
 ```
 
----
-
-## 设备使用说明
+### 设备使用说明
 
 | 操作 | 说明 |
 |------|------|
@@ -181,11 +401,9 @@ py convert_clock_bg.py 你的图片.png
 - 下行：分钟（如 `23`）
 - 颜色：浅灰素描风格（`#D6D8D2` 主色 + 浅阴影）
 
----
+### 自定义调整
 
-## 自定义调整
-
-在 `动漫桌面时钟.ino` 中可修改以下常量：
+在 `AnimeDesktopClock.ino` 中可修改以下常量：
 
 | 常量 | 默认值 | 作用 |
 |------|--------|------|
@@ -200,80 +418,52 @@ py convert_clock_bg.py 你的图片.png
 
 修改后需重新编译烧录。
 
----
-
-## 本地验证
+### 本地验证
 
 运行 Python 测试（检查壁纸转换、代码结构、数字对齐）：
 
 ```powershell
-cd d:\Python工程\端午应用\动漫桌面时钟
+cd AnimeDesktopClock
 py test_net_photo_clock.py
 ```
 
 输出 `OK` 表示通过。
 
-浏览器预览（2× 放大，需先运行 `convert_clock_bg.py`）：
+### 常见问题
 
-```
-d:\Python工程\端午应用\preview\net_photo_clock_preview.html
-```
+<details>
+<summary>编译报错 <code>clock_bg.h: No such file or directory</code></summary>
 
-用浏览器打开即可看到背景 + 时钟布局效果（时钟为网页模拟，与设备风格接近）。
+先运行转换脚本：`py convert_clock_bg.py`
+</details>
 
----
-
-## 常见问题
-
-### 编译报错 `clock_bg.h: No such file or directory`
-
-先运行转换脚本：
-
-```powershell
-py convert_clock_bg.py
-```
-
-### 设备上图片颜色发绿 / 发紫
+<details>
+<summary>设备上图片颜色发绿 / 发紫</summary>
 
 代码中已设置 `tft.setSwapBytes(true)` 修正 PC 生成的 RGB565 字节序。若仍异常，确认 `clock_bg.h` 是由 `convert_clock_bg.py` 生成，而非手动编辑。
+</details>
 
-### 换图后设备没变化
+<details>
+<summary>换图后设备没变化</summary>
 
-背景图编译进固件，**仅替换 `wallpapers/` 里的文件不够**，必须：
+背景图编译进固件，**仅替换 `wallpapers/` 里的文件不够**，必须运行 `py convert_clock_bg.py` 后重新编译并烧录。
+</details>
 
-1. 运行 `py convert_clock_bg.py`
-2. 重新编译并烧录
+<details>
+<summary>路径含中文导致 arduino-cli 异常</summary>
 
-### 图片显示不完整 / 被裁太多
+请通过纯 ASCII 路径编译，或使用 Arduino IDE 直接打开 `AnimeDesktopClock.ino`。
+</details>
 
-改用 `contain` 模式保留全图：
-
-```powershell
-py convert_clock_bg.py 你的图片.png --fit contain
-```
-
-### 联网失败 / 时间不准
-
-- 检查 `WIFI_SSID` / `WIFI_PASS` 是否正确
-- 确认路由器可上网，且未屏蔽 NTP（UDP 123）
-- 按中间按钮手动触发同步
-
-### 路径含中文导致 arduino-cli 异常
-
-请始终通过 `动漫桌面时钟` 目录（ASCII 路径）编译，或使用 Arduino IDE 直接打开 `动漫桌面时钟.ino`。
-
----
-
-## 技术说明
+### 技术说明
 
 - **背景存储**：RGB565 数组，存放在 Flash（`PROGMEM`），约 550 KB
 - **固件体积**：约 250 KB（约占 49% Flash）
 - **显示库**：Seeed_GFX / TFT_eSPI
 - **时间源**：NTP → 本地 epoch 递增，分钟变化时重绘整屏
 
----
+### 相关链接
 
-## 相关链接
-
+- [CodeCraft · 硬件 AI 编程助手](https://codecraft.seeed.cc/)
 - [Wio Terminal 入门](https://wiki.seeedstudio.com/Wio-Terminal-Getting-Started/)
 - [Wio Terminal 在线模拟器](https://wio.seeed.cc/)

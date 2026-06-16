@@ -35,7 +35,7 @@ def test_contain_fit_produces_full_canvas():
 
 
 def test_arduino_sketch_has_required_files_and_byte_swap():
-    ino = ROOT / "动漫桌面时钟.ino"
+    ino = ROOT / "AnimeDesktopClock.ino"
     assert ino.exists()
     assert (ROOT / "clock_bg.h").exists()
     assert ino.parent == ROOT, "clock_bg.h must sit beside the .ino sketch file"

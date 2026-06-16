@@ -1,5 +1,5 @@
 /*
- * 动漫桌面时钟 (Net Photo Clock)
+ * AnimeDesktopClock (Net Photo Clock)
  * Board: Wio Terminal (320x240)
  *
  * - Full-screen sketch background

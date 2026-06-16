@@ -7,7 +7,7 @@ How to replace the background:
          py convert_clock_bg.py wallpapers/my.jpg     # use a specific image
          py convert_clock_bg.py my.jpg                # bare name = look in wallpapers/
          py convert_clock_bg.py my.jpg --fit contain  # letterbox instead of crop
-    3. Recompile + flash 动漫桌面时钟.ino (clock_bg.h is regenerated in place).
+    3. Recompile + flash AnimeDesktopClock.ino (clock_bg.h is regenerated in place).
 
 Fit modes:
     cover   (default) fill the 320x240 screen, cropping overflow  -> no borders
@@ -114,7 +114,7 @@ def main(src=None, fit="cover", bg=(255, 255, 255)):
     print(f"Fit    : {fit}")
     print(f"Preview: {PREVIEW.name}")
     print(f"Header : {OUT.name} ({OUT.stat().st_size // 1024} KB)")
-    print("Done. Recompile and flash 动漫桌面时钟.ino to apply.")
+    print("Done. Recompile and flash AnimeDesktopClock.ino to apply.")
 
 
 def parse_bg(value):
