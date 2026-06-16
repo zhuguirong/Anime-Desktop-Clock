@@ -1,0 +1,25 @@
+# ---- Arduino / arduino-cli 编译中间产物 ----
+build/
+*.o
+*.d
+*.a
+*.elf
+*.map
+*.eep
+*.lst
+*.libsdetect.d
+libraries.cache
+includes.cache
+compile_commands.json
+build.options.json
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+
+# ---- 编辑器 / 操作系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
